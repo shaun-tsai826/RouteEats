@@ -4,7 +4,7 @@ set -euo pipefail
 
 cd "$(dirname "$0")/.."
 ROOT=$PWD
-VERSION=${VERSION:-1.0}
+VERSION=${VERSION:-1.1}
 APP="$ROOT/dist/RouteEats.app"
 MIN_OS=14.0
 

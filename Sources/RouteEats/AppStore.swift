@@ -6,8 +6,13 @@ import RouteEatsCore
 @MainActor
 final class AppStore: ObservableObject {
     @Published var data: AppData {
-        didSet { scheduleSave() }
+        didSet {
+            if oldValue.places.map(\.id) != data.places.map(\.id) { rebuildIndex() }
+            scheduleSave()
+        }
     }
+    /// 地點 id → 陣列位置，避免每次查詢都逐筆搜尋（地點可能有數千家）。
+    private var index: [UUID: Int] = [:]
     @Published var banner: String?
 
     let fileURL: URL
@@ -34,6 +39,14 @@ final class AppStore: ObservableObject {
         }
         data = loaded
         banner = message
+        rebuildIndex()
+    }
+
+    private func rebuildIndex() {
+        var m: [UUID: Int] = [:]
+        m.reserveCapacity(data.places.count)
+        for (i, p) in data.places.enumerated() { m[p.id] = i }
+        index = m
     }
 
     // MARK: 存檔
@@ -75,7 +88,10 @@ final class AppStore: ObservableObject {
 
     // MARK: 查詢
 
-    func place(_ id: UUID) -> Place? { data.places.first { $0.id == id } }
+    func place(_ id: UUID) -> Place? {
+        guard let i = index[id], data.places.indices.contains(i), data.places[i].id == id else { return nil }
+        return data.places[i]
+    }
 
     func list(_ id: UUID) -> PlaceList? { data.lists.first { $0.id == id } }
 
@@ -95,14 +111,14 @@ final class AppStore: ObservableObject {
     // MARK: 編輯
 
     func update(_ place: Place) {
-        guard let i = data.places.firstIndex(where: { $0.id == place.id }), data.places[i] != place else { return }
+        guard let i = index[place.id], data.places.indices.contains(i), data.places[i] != place else { return }
         var p = place
         p.updatedAt = Date()
         data.places[i] = p
     }
 
     func mutate(_ id: UUID, _ change: (inout Place) -> Void) {
-        guard let i = data.places.firstIndex(where: { $0.id == id }) else { return }
+        guard let i = index[id], data.places.indices.contains(i) else { return }
         var p = data.places[i]
         change(&p)
         p.updatedAt = Date()

@@ -10,6 +10,8 @@ struct LocationField: View {
     @Binding var location: SavedLocation?
     var allowCurrent = true
     var allowHome = true
+    /// 在輸入框下方顯示「目前位置」「住家」快捷按鈕。
+    var quickChips = false
 
     @EnvironmentObject var store: AppStore
     @EnvironmentObject var locator: LocationService
@@ -23,7 +25,12 @@ struct LocationField: View {
         VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 6) {
                 TextField(title, text: $text, prompt: Text(L10n.Location.placeholder))
-                    .textFieldStyle(.roundedBorder)
+                    .textFieldStyle(.plain)
+                    .font(.system(size: 14))
+                    .padding(.horizontal, 10)
+                    .frame(height: 36)
+                    .background(RoundedRectangle(cornerRadius: 10).fill(.white))
+                    .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Theme.fieldBorder))
                     .onSubmit(search)
                 Button(action: search) {
                     if busy { ProgressView().controlSize(.small) } else { Image(systemName: "magnifyingglass") }
@@ -67,6 +74,12 @@ struct LocationField: View {
                     .frame(width: 340, height: 260)
                 }
             }
+            if quickChips {
+                HStack(spacing: 6) {
+                    if allowCurrent { quickChip(L10n.currentLocation, action: useCurrent) }
+                    if allowHome && store.data.settings.home != nil { quickChip(L10n.home, action: useHome) }
+                }
+            }
             if let error {
                 Text(error).font(.caption).foregroundStyle(.red)
             } else if let location {
@@ -78,6 +91,16 @@ struct LocationField: View {
         .onChange(of: location) { _, new in
             if let new, new.name != text { text = new.name }
         }
+    }
+
+    private func quickChip(_ title: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title).font(.system(size: 12)).foregroundStyle(Theme.body)
+                .padding(.horizontal, 10).frame(height: 28)
+                .background(Capsule().fill(Theme.chipFill))
+                .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
     }
 
     private func choose(_ loc: SavedLocation, remember: Bool) {

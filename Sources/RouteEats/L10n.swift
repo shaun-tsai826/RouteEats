@@ -7,9 +7,10 @@ enum L10n {
 
     // MARK: 側邊欄
     enum Nav {
-        static let route = "路線推薦"
-        static let explore = "探索聚落"
-        static let weekly = "每週探險"
+        static let route = "順路吃"
+        static let explore = "附近聚落"
+        static let weekly = "本週探險"
+        static let mine = "我的地圖"
         static let places = "收藏清單"
         static let lists = "地圖與匯入"
         static let closure = "歇業檢查"
@@ -128,6 +129,41 @@ enum L10n {
         static let maxWaypoints = "最多選 3 家順路停靠"
         static func navigate(_ n: Int) -> String { n == 0 ? L10n.startNavigation : "導航並停靠 \(n) 家" }
         static let showAvoided = "地圖顯示避雷店"
+
+        // B＋C 混搭版
+        static let hero = "今天順路\n吃點什麼？"
+        static let step1 = "1 從哪裡出發"
+        static let step2 = "2 要去哪裡"
+        static let step3 = "3 怎麼去"
+        static let find = "找沿途的店"
+        static func headline(_ r: RouteOption) -> String { "\(L10n.minutes(r.expectedTravelTime)) · \(L10n.km(r.distance))" }
+        static func canStop(_ n: Int) -> String { "沿途 \(n) 家可以順路" }
+        static func avoidedBadge(_ n: Int) -> String { "已避開 \(n) 家避雷店" }
+        static let all = "全部"
+        static func hideUncategorized(_ n: Int) -> String { "隱藏未分類（\(n)）" }
+        static let hideUncategorizedHelp = "未分類多半是店名看不出是餐飲的店，可能不是餐廳。"
+        static func routeChip(_ i: Int, _ r: RouteOption) -> String { "路線 \(i + 1) · \(L10n.minutes(r.expectedTravelTime)) · \(L10n.km(r.distance))" }
+        static let onlyWant = "只看想去"
+        static func corridorChip(_ m: Double) -> String { "兩側 \(L10n.meters(m))" }
+        static let listsChip = "地圖"
+        static func offset(_ m: Double) -> String { "偏離 \(L10n.meters(m))" }
+        static func fromLists(_ names: String) -> String { "來自「\(names)」" }
+        static let added = "已加入行程 ✓"
+        static let add = "加入行程"
+        static let full = "行程已滿"
+        static let reviews = "Google 評論"
+        static func avoidedRow(_ name: String) -> String { "\(name) 在避雷清單，已略過" }
+        static let itinerary = "你的行程"
+        static func tripSummary(_ mode: String, _ total: TimeInterval, extra: TimeInterval) -> String {
+            "\(mode)約 \(L10n.minutes(total))，比直接到終點多 \(L10n.minutes(extra))"
+        }
+        static func tripDirect(_ mode: String, _ total: TimeInterval) -> String { "\(mode)直達約 \(L10n.minutes(total))" }
+        static let navigateGoogle = "用 Google 地圖導航"
+        static let emptyTitle = "設定起點和終點"
+        static let calcDetour = "算繞路時間"
+        static func extra(_ s: TimeInterval) -> String { s < 60 ? "幾乎不繞路" : "多 \(L10n.minutes(s))" }
+        static func kmMark(_ m: Double) -> String { String(format: "%.1f km", m / 1000) }
+        static func visited(_ rating: Int?) -> String { "去過" + (rating.map { " " + String(repeating: "★", count: $0) } ?? "") }
     }
 
     // MARK: 探索
