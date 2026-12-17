@@ -30,10 +30,10 @@ struct PlacesView: View {
 
     var body: some View {
         let rows = filtered
-        HSplitView {
+        HStack(alignment: .top, spacing: 18) {
             VStack(spacing: 0) {
-                HStack {
-                    TextField(L10n.Places.searchPrompt, text: $query).textFieldStyle(.roundedBorder).frame(maxWidth: 240)
+                HStack(spacing: 8) {
+                    ThemedField(placeholder: L10n.Places.searchPrompt, text: $query).frame(maxWidth: 240)
                     Picker("", selection: $listFilter) {
                         Text(L10n.Places.allLists).tag(UUID?.none)
                         ForEach(store.data.lists) { Text($0.name).tag(UUID?.some($0.id)) }
@@ -49,12 +49,13 @@ struct PlacesView: View {
                     }
                     .labelsHidden().fixedSize()
                     Spacer()
-                    Text(L10n.Places.count(rows.count, store.data.places.count)).font(.caption).foregroundStyle(.secondary)
+                    Text(L10n.Places.count(rows.count, store.data.places.count)).font(.system(size: 12)).foregroundStyle(Theme.subtle)
                 }
-                .padding(8)
+                .padding(12)
+                Divider().overlay(Theme.border)
                 if store.data.places.isEmpty {
                     Spacer()
-                    Text(L10n.Places.empty).foregroundStyle(.secondary)
+                    Text(L10n.Places.empty).foregroundStyle(Theme.subtle)
                     Spacer()
                 } else {
                     Table(rows, selection: $selection) {
@@ -62,37 +63,50 @@ struct PlacesView: View {
                             HStack(spacing: 4) {
                                 Text(p.name)
                                 if store.isAvoided(p) {
-                                    Text(L10n.Places.avoidBadge).font(.caption2).foregroundStyle(.white)
-                                        .padding(.horizontal, 4).background(Capsule().fill(.purple))
+                                    Text(L10n.Places.avoidBadge).font(.caption2).foregroundStyle(Theme.avoid)
+                                        .padding(.horizontal, 6).background(Capsule().fill(Theme.avoidSoft))
                                 }
                             }
                         }
                         .width(min: 160, ideal: 220)
-                        TableColumn(L10n.Places.colLists) { p in Text(store.listNames(p)).foregroundStyle(.secondary) }
+                        TableColumn(L10n.Places.colLists) { p in Text(store.listNames(p)).foregroundStyle(Theme.subtle) }
                         TableColumn(L10n.Places.colCategory) { p in Text(p.category) }
                         TableColumn(L10n.Places.colStatus) { p in Text(L10n.status(p.status)) }.width(70)
                         TableColumn(L10n.Places.colCoord) { p in
-                            Text(L10n.coord(p)).foregroundStyle(p.needsFix ? .orange : .secondary)
+                            Text(L10n.coord(p)).foregroundStyle(p.needsFix ? Theme.warn : Theme.subtle)
                         }
                         .width(90)
                         TableColumn(L10n.Places.colRating) { p in
-                            Text(p.rating.map { String(repeating: "★", count: $0) } ?? "").foregroundStyle(.orange)
+                            Text(p.rating.map { String(repeating: "★", count: $0) } ?? "").foregroundStyle(Theme.star)
                         }
                         .width(70)
                     }
+                    .scrollContentBackground(.hidden)
                 }
             }
-            .frame(minWidth: 560)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(RoundedRectangle(cornerRadius: 16).fill(Theme.card))
+            .clipShape(RoundedRectangle(cornerRadius: 16))
+            .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(Theme.border))
 
             Group {
                 if let id = selection, let p = store.place(id) {
                     PlaceEditor(place: p).id(p.id)
                 } else {
-                    Text(L10n.Places.selectHint).foregroundStyle(.secondary).frame(maxWidth: .infinity, maxHeight: .infinity)
+                    VStack(spacing: 10) {
+                        Image(systemName: "hand.point.left").font(.system(size: 30)).foregroundStyle(Theme.accent)
+                        Text(L10n.Places.selectHint).foregroundStyle(Theme.subtle)
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
             }
-            .frame(minWidth: 340, idealWidth: 380, maxWidth: 480)
+            .frame(width: 380)
+            .frame(maxHeight: .infinity)
+            .background(RoundedRectangle(cornerRadius: 16).fill(Theme.card))
+            .clipShape(RoundedRectangle(cornerRadius: 16))
+            .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(Theme.border))
         }
+        .padding(.horizontal, 28).padding(.vertical, 16)
     }
 }
 
@@ -139,7 +153,7 @@ struct PlaceEditor: View {
                 HStack {
                     Text(place.coordinate.map { String(format: "%.6f, %.6f", $0.latitude, $0.longitude) } ?? L10n.none)
                         .textSelection(.enabled)
-                    Text(L10n.coord(place)).font(.caption).foregroundStyle(place.needsFix ? .orange : .secondary)
+                    Text(L10n.coord(place)).font(.caption).foregroundStyle(place.needsFix ? Theme.warn : Theme.subtle)
                 }
                 HStack {
                     TextField(L10n.Detail.coordInput, text: $coordText).onSubmit(applyCoord)
@@ -153,7 +167,7 @@ struct PlaceEditor: View {
                 if place.coordinate != nil && !place.coordVerified {
                     Button(L10n.Detail.verify) { place.coordVerified = true }
                 }
-                if let coordMessage { Text(coordMessage).font(.caption).foregroundStyle(.red) }
+                if let coordMessage { Text(coordMessage).font(.caption).foregroundStyle(Theme.danger) }
             }
             Section {
                 HStack {
@@ -164,6 +178,7 @@ struct PlaceEditor: View {
             }
         }
         .formStyle(.grouped)
+        .scrollContentBackground(.hidden)
         .onAppear { tagsText = place.tags.joined(separator: ", ") }
         .onChange(of: place) { _, p in store.update(p) }
         .onChange(of: store.place(place.id)) { _, latest in

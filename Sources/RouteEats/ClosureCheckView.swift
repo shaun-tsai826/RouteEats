@@ -17,41 +17,58 @@ struct ClosureCheckView: View {
 
     var body: some View {
         let queue = self.queue
-        HSplitView {
-            VStack(alignment: .leading, spacing: 8) {
-                Text(L10n.Closure.intro).font(.callout).foregroundStyle(.secondary)
-                Text(L10n.Closure.progress(checked, queue.count, marked)).font(.caption)
+        HStack(alignment: .top, spacing: 18) {
+            VStack(alignment: .leading, spacing: 12) {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(L10n.Closure.title).font(.system(size: 16, weight: .bold)).foregroundStyle(Theme.ink)
+                    Text(L10n.Closure.intro).font(.system(size: 12)).foregroundStyle(Theme.subtle)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Badge(text: L10n.Closure.progress(checked, queue.count, marked), fg: Theme.accentInk, bg: Theme.accentSoft)
+                }
+                .padding([.horizontal, .top], 16)
                 List(queue, selection: $current) { p in
-                    VStack(alignment: .leading) {
-                        Text(p.name)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(p.name).foregroundStyle(Theme.ink)
                         Text(p.lastClosureCheck.map { "\(L10n.Closure.lastChecked) \($0.formatted(date: .abbreviated, time: .omitted))" } ?? L10n.Closure.neverChecked)
-                            .font(.caption).foregroundStyle(.secondary)
+                            .font(.caption).foregroundStyle(Theme.subtle)
                     }
+                    .padding(.vertical, 2)
                     .tag(p.id)
                 }
+                .scrollContentBackground(.hidden)
             }
-            .padding()
-            .frame(minWidth: 260, idealWidth: 300, maxWidth: 380)
+            .frame(width: 320)
+            .frame(maxHeight: .infinity)
+            .background(RoundedRectangle(cornerRadius: 16).fill(Theme.card))
+            .clipShape(RoundedRectangle(cornerRadius: 16))
+            .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(Theme.border))
 
             VStack(spacing: 0) {
                 if let id = current, let p = store.place(id) {
-                    HStack {
-                        Text(p.name).font(.headline)
+                    HStack(spacing: 8) {
+                        Text(p.name).font(.system(size: 16, weight: .bold)).foregroundStyle(Theme.ink)
                         Spacer()
-                        Button(L10n.Closure.markClosed, role: .destructive) { mark(p, closed: true) }
-                        Button(L10n.Closure.next) { mark(p, closed: false) }.keyboardShortcut(.defaultAction)
-                        Button(L10n.openInBrowser) { Open.google(p) }
+                        Button(L10n.openInBrowser) { Open.google(p) }.buttonStyle(SecondaryButtonStyle(height: 34))
+                        Button(L10n.Closure.markClosed) { mark(p, closed: true) }
+                            .buttonStyle(PrimaryButtonStyle(height: 34, fill: Theme.danger, foreground: Theme.inverse)).frame(width: 120)
+                        Button(L10n.Closure.next) { mark(p, closed: false) }
+                            .buttonStyle(PrimaryButtonStyle(height: 34)).frame(width: 100)
+                            .keyboardShortcut(.defaultAction)
                     }
-                    .padding(8)
-                    Divider()
+                    .padding(12)
+                    Divider().overlay(Theme.border)
                     WebView(url: p.googleURL.flatMap(URL.init(string:)))
                 } else {
                     Text(queue.isEmpty ? L10n.Closure.done : L10n.Places.selectHint)
-                        .foregroundStyle(.secondary).frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .foregroundStyle(Theme.subtle).frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
             }
-            .frame(minWidth: 500)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(RoundedRectangle(cornerRadius: 16).fill(Theme.card))
+            .clipShape(RoundedRectangle(cornerRadius: 16))
+            .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(Theme.border))
         }
+        .padding(.horizontal, 28).padding(.vertical, 16)
         .onAppear { if current == nil { current = queue.first?.id } }
     }
 

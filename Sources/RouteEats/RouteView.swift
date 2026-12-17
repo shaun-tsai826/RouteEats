@@ -180,7 +180,7 @@ struct RouteView: View {
                     .accessibilityLabel(L10n.Route.swap)
                 }
                 if let message {
-                    Text(message).font(.system(size: 13)).foregroundStyle(.red)
+                    Text(message).font(.system(size: 13)).foregroundStyle(Theme.danger)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
@@ -444,7 +444,7 @@ struct RouteView: View {
                 }
                 if let summary { Text(summary).font(.system(size: 13)).foregroundStyle(Theme.subtle) }
                 Button(L10n.Route.navigateGoogle, action: navigate)
-                    .buttonStyle(PrimaryButtonStyle(height: 48, fill: Theme.ink))
+                    .buttonStyle(PrimaryButtonStyle(height: 48, fill: Theme.ink, foreground: Theme.inverse))
                     .disabled(origin == nil || destination == nil)
             }
             .card()
@@ -496,7 +496,7 @@ struct RouteView: View {
                             .tag(p.id)
                     } else {
                         Annotation("", coordinate: c.cl) {
-                            Circle().fill(.white).frame(width: 10, height: 10)
+                            Circle().fill(Theme.card).frame(width: 10, height: 10)
                                 .overlay(Circle().strokeBorder(Theme.accent, lineWidth: 2.5))
                         }
                         .tag(p.id)

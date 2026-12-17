@@ -169,6 +169,16 @@ enum L10n {
     // MARK: 探索
     enum Explore {
         static let start = "從哪裡出發"
+        static let hero = "附近有哪些\n美食聚落？"
+        static let step1 = "1 從哪裡出發"
+        static let step2 = "2 範圍與篩選"
+        static let step3 = "3 排序"
+        static func rangeKm(_ km: Double) -> String { String(format: "%.0f 公里內", km) }
+        static func headline(_ n: Int) -> String { "找到 \(n) 個聚落" }
+        static let emptyTitle = "先選出發點"
+        static let noneTitle = "附近沒有聚落"
+        static let selectHint = "點選聚落，挑幾家店排出順序"
+        static let newBadge = "新"
         static let maxDistance = "搜尋範圍"
         static let sort = "排序"
         static let sortCount = "店數多到少"
@@ -193,6 +203,7 @@ enum L10n {
     // MARK: 每週探險
     enum Weekly {
         static let title = "本週探險"
+        static let subtitle = "每週從住家附近挑一個沒去過的聚落，去完回來回報。"
         static let needHome = "先在「設定」指定住家，才能產生每週探險。"
         static let generate = "現在產生本週探險"
         static func notYet(_ day: Int) -> String { "本週推薦日是\(L10n.weekdays[day - 1])，也可以提前產生。" }
@@ -269,7 +280,9 @@ enum L10n {
 
     // MARK: 地圖與匯入
     enum Lists {
-        static let title = "Google 地圖清單"
+        static let title = "地圖與匯入"
+        static let myLists = "我的地圖清單"
+        static let takeoutTitle = "匯入 Google Takeout"
         static let importCSV = "匯入 Takeout CSV…"
         static let importHint = "到 takeout.google.com 只勾選「已儲存」，下載後每張地圖是一個 CSV。可以一次選多個檔案或整個資料夾；同名的地圖會合併更新，保留你的狀態與編輯。"
         static let avoidHint = "標成「避雷」的地圖，裡面的店在路線推薦、探索與每週探險都會被排除；同一家店就算也在其他地圖裡，一樣會避開。"
@@ -319,6 +332,7 @@ enum L10n {
 
     // MARK: 歇業檢查
     enum Closure {
+        static let title = "待檢查"
         static let intro = "逐店查看 Google 地圖頁面；看到「永久歇業」就標記，之後這家店不會再出現在推薦裡。暫時歇業可以先按「下一家」。"
         static let markClosed = "標記已歇業"
         static let next = "下一家"
@@ -333,7 +347,24 @@ enum L10n {
 
     // MARK: 設定
     enum Settings {
+        static let title = "設定"
+        static let subtitle = "住家、聚落條件、每週探險與備份。"
+        static let appearanceSection = "外觀"
+        static let appearanceHint = "白天、夜間，或跟著 macOS 的外觀自動切換。只影響這台 Mac。"
+        static let appearanceSystem = "跟隨系統"
+        static let appearanceLight = "白天"
+        static let appearanceDark = "夜間"
         static let homeSection = "住家"
+        static let homeHint = "每週探險以住家為中心推薦；規劃路線時也可以一鍵帶入。"
+        static let clusterHint = "聚落是步行可達、收藏店家密集的區域。"
+        static let backupHint = "換電腦時，在舊電腦匯出，到新電腦還原。"
+        static let radiusTitle = "聚落半徑"
+        static let minSizeTitle = "成為聚落的最少店數"
+        static let corridorTitle = "路線兩側預設範圍"
+        static let farTitle = "距離等級"
+        static let cooldownTitle = "不重複推薦"
+        static func weeks(_ n: Int) -> String { "\(n) 週" }
+        static func countStores(_ n: Int) -> String { "\(n) 家" }
         static let setHome = "設為住家"
         static func homeIs(_ name: String) -> String { "目前住家：\(name)" }
         static let noHome = "尚未設定住家"

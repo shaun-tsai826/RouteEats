@@ -29,7 +29,7 @@ struct LocationField: View {
                     .font(.system(size: 14))
                     .padding(.horizontal, 10)
                     .frame(height: 36)
-                    .background(RoundedRectangle(cornerRadius: 10).fill(.white))
+                    .background(RoundedRectangle(cornerRadius: 10).fill(Theme.card))
                     .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Theme.fieldBorder))
                     .onSubmit(search)
                 Button(action: search) {
@@ -81,10 +81,10 @@ struct LocationField: View {
                 }
             }
             if let error {
-                Text(error).font(.caption).foregroundStyle(.red)
+                Text(error).font(.caption).foregroundStyle(Theme.danger)
             } else if let location {
                 Label(location.name, systemImage: "checkmark.circle.fill")
-                    .font(.caption).foregroundStyle(.green)
+                    .font(.caption).foregroundStyle(Theme.good)
             }
         }
         .onAppear { if let location, text.isEmpty { text = location.name } }
@@ -161,7 +161,14 @@ struct PlanningFilterBar: View {
     @EnvironmentObject var store: AppStore
 
     var body: some View {
-        HStack {
+        // 窄欄（例如探索頁的左欄）放不下一整排時，改成直向排列。
+        ViewThatFits(in: .horizontal) {
+            HStack { controls }
+            VStack(alignment: .leading, spacing: 8) { controls }
+        }
+    }
+
+    @ViewBuilder private var controls: some View {
             Picker("", selection: $store.data.settings.planning.visitFilter) {
                 ForEach(VisitFilter.allCases, id: \.self) { Text(L10n.visitFilter($0)).tag($0) }
             }
@@ -187,7 +194,6 @@ struct PlanningFilterBar: View {
                 }
                 .fixedSize()
             }
-        }
     }
 }
 
@@ -214,7 +220,7 @@ struct RatingPicker: View {
         HStack(spacing: 2) {
             ForEach(1...5, id: \.self) { n in
                 Image(systemName: (rating ?? 0) >= n ? "star.fill" : "star")
-                    .foregroundStyle(.orange)
+                    .foregroundStyle(Theme.star)
                     .onTapGesture { rating = rating == n ? nil : n }
             }
             if rating == nil { Text(L10n.unrated).font(.caption).foregroundStyle(.secondary) }

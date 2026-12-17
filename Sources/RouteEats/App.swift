@@ -65,28 +65,31 @@ struct RootView: View {
     @EnvironmentObject var store: AppStore
     @State private var tab: AppTab = .route
     @State private var mine: MineSection = .places
+    @AppStorage(Appearance.storageKey) private var appearance: Appearance = .system
 
     var body: some View {
         VStack(spacing: 0) {
             header
             if let banner = store.banner {
                 HStack {
-                    Text(banner).font(.callout)
+                    Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Theme.warn)
+                    Text(banner).font(.system(size: 13)).foregroundStyle(Theme.body)
                     Spacer()
-                    Button(L10n.close) { store.banner = nil }
+                    Button(L10n.close) { store.banner = nil }.buttonStyle(SecondaryButtonStyle(height: 28))
                 }
-                .padding(8)
-                .background(Color.yellow.opacity(0.25))
+                .padding(.horizontal, 28).padding(.vertical, 8)
+                .background(Theme.warnSoft)
             }
             content
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(Theme.background)
         }
-        .preferredColorScheme(.light)
         .tint(Theme.accent)
         .onAppear {
+            appearance.apply()
             if store.data.places.isEmpty { tab = .mine; mine = .lists }
         }
+        .onChange(of: appearance) { _, a in a.apply() }
     }
 
     private var header: some View {
@@ -101,7 +104,7 @@ struct RootView: View {
         }
         .padding(.horizontal, 28)
         .frame(height: 64)
-        .background(Color.white)
+        .background(Theme.card)
         .overlay(alignment: .bottom) { Rectangle().fill(Theme.border).frame(height: 1) }
     }
 
@@ -114,7 +117,7 @@ struct RootView: View {
                 if fix > 0 {
                     Text("\(fix)").font(.system(size: 11, weight: .bold)).foregroundStyle(.white)
                         .padding(.horizontal, 6).padding(.vertical, 1)
-                        .background(Capsule().fill(Theme.warn))
+                        .background(Capsule().fill(Theme.warnFill))
                 }
             }
             .font(.system(size: 14, weight: selected ? .bold : .regular))
@@ -125,6 +128,7 @@ struct RootView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .focusEffectDisabled()
     }
 
     /// 規劃類分頁保持存活，切換分頁不會清掉查到的路線。
@@ -135,11 +139,11 @@ struct RootView: View {
             keepAlive(.weekly) { WeeklyView() }
             if tab == .mine {
                 VStack(spacing: 0) {
-                    Picker("", selection: $mine) {
-                        ForEach(MineSection.allCases) { Text($0.title).tag($0) }
+                    HStack {
+                        SubTabs(items: MineSection.allCases, selection: $mine, title: \.title)
+                        Spacer()
                     }
-                    .pickerStyle(.segmented).labelsHidden().fixedSize()
-                    .padding(.vertical, 12)
+                    .padding(.horizontal, 28).padding(.top, 20).padding(.bottom, 4)
                     switch mine {
                     case .places: PlacesView()
                     case .lists: ListsView()

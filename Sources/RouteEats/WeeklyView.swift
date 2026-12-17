@@ -17,22 +17,25 @@ struct WeeklyView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
-                Text(L10n.Weekly.title).font(.largeTitle.bold())
-                Text(L10n.Weekly.stats(WeeklyPlanner.stats(store.data.weeklyPicks, now: now)))
-                    .foregroundStyle(.secondary)
-
+            VStack(alignment: .leading, spacing: 18) {
+                HStack(alignment: .bottom) {
+                    PageHeader(title: L10n.Weekly.title, subtitle: L10n.Weekly.subtitle)
+                    Badge(text: L10n.Weekly.stats(WeeklyPlanner.stats(store.data.weeklyPicks, now: now)),
+                          fg: Theme.accentInk, bg: Theme.accentSoft)
+                        .fixedSize()
+                }
                 if store.data.settings.home == nil {
-                    callout(L10n.Weekly.needHome)
+                    Callout(text: L10n.Weekly.needHome, tone: .warn)
                 } else {
                     pending
                     current
                 }
-                if let message { callout(message) }
+                if let message { Callout(text: message, tone: .warn) }
                 history
             }
-            .padding(24)
-            .frame(maxWidth: 760, alignment: .leading)
+            .padding(28)
+            .frame(maxWidth: 820, alignment: .leading)
+            .frame(maxWidth: .infinity)
         }
         .onAppear {
             if WeeklyPlanner.isDue(now: now, settings: settings, picks: store.data.weeklyPicks) { generate() }
@@ -47,12 +50,13 @@ struct WeeklyView: View {
     @ViewBuilder private var pending: some View {
         let list = WeeklyPlanner.pendingReports(store.data.weeklyPicks, now: now)
         if !list.isEmpty {
-            GroupBox(L10n.Weekly.pendingTitle) {
+            SectionCard(title: L10n.Weekly.pendingTitle, icon: "bell.badge") {
                 ForEach(list) { pick in
                     HStack {
                         Text("\(pick.weekKey) · \(pick.memberNames.prefix(3).joined(separator: "、"))")
+                            .font(.system(size: 13)).foregroundStyle(Theme.body)
                         Spacer()
-                        Button(L10n.Weekly.report) { reporting = pick }
+                        Button(L10n.Weekly.report) { reporting = pick }.buttonStyle(SecondaryButtonStyle(height: 32))
                     }
                 }
             }
@@ -63,46 +67,50 @@ struct WeeklyView: View {
         if let pick = WeeklyPlanner.currentPick(store.data.weeklyPicks, now: now) {
             card(pick)
         } else {
-            VStack(alignment: .leading, spacing: 8) {
-                Text(L10n.Weekly.notYet(settings.pickWeekday)).foregroundStyle(.secondary)
-                Button(L10n.Weekly.generate, action: generate).buttonStyle(.borderedProminent)
+            VStack(alignment: .leading, spacing: 12) {
+                Text(L10n.Weekly.notYet(settings.pickWeekday)).font(.system(size: 13)).foregroundStyle(Theme.subtle)
+                Button(L10n.Weekly.generate, action: generate)
+                    .buttonStyle(PrimaryButtonStyle(height: 44)).frame(width: 220)
             }
+            .card(padding: 20)
         }
     }
 
     private func card(_ pick: WeeklyPick) -> some View {
         let members = pick.memberIDs.compactMap(store.place)
-        return GroupBox {
-            VStack(alignment: .leading, spacing: 10) {
-                HStack {
-                    Text(namer.names[pick.clusterID] ?? L10n.Explore.unnamed).font(.title2.bold())
-                    Text(L10n.Weekly.state(pick.state))
-                        .font(.caption).padding(.horizontal, 8).padding(.vertical, 2)
-                        .background(Capsule().fill(.blue.opacity(0.15)))
-                    Spacer()
-                    Text("\(L10n.Weekly.distance(pick.distanceKm)) · \(L10n.effort(pick.effort, settings))")
-                        .font(.caption).foregroundStyle(.secondary)
-                }
-                if members.count < pick.memberIDs.count {
-                    Text(L10n.Weekly.removedNote).font(.caption).foregroundStyle(.orange)
-                }
-                ForEach(members) { p in
-                    HStack {
-                        Image(systemName: "fork.knife").foregroundStyle(.orange)
-                        Text(p.name)
-                        Text("\(p.category) · \(L10n.status(p.status))").font(.caption).foregroundStyle(.secondary)
-                        Spacer()
-                        Button(L10n.openInGoogle, systemImage: "safari") { Open.google(p) }
-                            .labelStyle(.iconOnly).buttonStyle(.borderless)
-                    }
-                }
-                if let d = pick.scheduledDate {
-                    Text("\(L10n.Weekly.scheduled)：\(d.formatted(date: .abbreviated, time: .omitted))")
-                }
-                actions(pick)
+        return VStack(alignment: .leading, spacing: 14) {
+            HStack(alignment: .center, spacing: 10) {
+                Text(namer.names[pick.clusterID] ?? L10n.Explore.unnamed)
+                    .font(.system(size: 22, weight: .bold)).foregroundStyle(Theme.ink)
+                Badge(text: L10n.Weekly.state(pick.state), fg: Theme.accentInk, bg: Theme.accentSoft)
+                Spacer()
+                Text("\(L10n.Weekly.distance(pick.distanceKm)) · \(L10n.effort(pick.effort, settings))")
+                    .font(.system(size: 12)).foregroundStyle(Theme.subtle)
             }
-            .padding(6)
+            if members.count < pick.memberIDs.count {
+                Callout(text: L10n.Weekly.removedNote, tone: .warn)
+            }
+            VStack(spacing: 6) {
+                ForEach(members) { p in
+                    HStack(spacing: 10) {
+                        Image(systemName: "fork.knife").foregroundStyle(Theme.accent).frame(width: 18)
+                        Text(p.name).font(.system(size: 14, weight: .medium)).foregroundStyle(Theme.ink)
+                        Text("\(p.category) · \(L10n.status(p.status))").font(.system(size: 12)).foregroundStyle(Theme.subtle)
+                        Spacer()
+                        Button { Open.google(p) } label: { Image(systemName: "safari").foregroundStyle(Theme.subtle) }
+                            .buttonStyle(.plain).help(L10n.openInGoogle)
+                    }
+                    .padding(.horizontal, 12).padding(.vertical, 9)
+                    .background(RoundedRectangle(cornerRadius: 10).fill(Theme.noteFill))
+                }
+            }
+            if let d = pick.scheduledDate {
+                Label("\(L10n.Weekly.scheduled)：\(d.formatted(date: .abbreviated, time: .omitted))", systemImage: "calendar")
+                    .font(.system(size: 13)).foregroundStyle(Theme.accentInk)
+            }
+            actions(pick)
         }
+        .card(highlighted: pick.state == .recommended, padding: 20)
         .onAppear {
             _ = namer.name(for: FoodCluster(id: pick.clusterID, memberIDs: pick.memberIDs, centroid: pick.centroid))
         }
@@ -111,8 +119,9 @@ struct WeeklyView: View {
     @ViewBuilder private func actions(_ pick: WeeklyPick) -> some View {
         switch pick.state {
         case .recommended:
-            HStack {
-                Button(L10n.Weekly.accept) { showSchedule = true }.buttonStyle(.borderedProminent)
+            HStack(spacing: 10) {
+                Button(L10n.Weekly.accept) { showSchedule = true }
+                    .buttonStyle(PrimaryButtonStyle(height: 42)).frame(width: 160)
                     .popover(isPresented: $showSchedule) {
                         VStack {
                             DatePicker(L10n.Weekly.scheduled, selection: $scheduleDate, displayedComponents: .date)
@@ -121,45 +130,47 @@ struct WeeklyView: View {
                                 updatePick(pick.id) { $0.state = .accepted; $0.scheduledDate = scheduleDate }
                                 showSchedule = false
                             }
+                            .buttonStyle(PrimaryButtonStyle(height: 36))
                         }
                         .padding()
                     }
-                Button(L10n.Weekly.another) { reroll(pick) }
-                Button(L10n.Weekly.skipWeek) { updatePick(pick.id) { $0.state = .skipped } }
+                Button(L10n.Weekly.another) { reroll(pick) }.buttonStyle(SecondaryButtonStyle(height: 42))
+                Button(L10n.Weekly.skipWeek) { updatePick(pick.id) { $0.state = .skipped } }.buttonStyle(SecondaryButtonStyle(height: 42))
             }
         case .accepted:
-            HStack {
-                Button(L10n.startNavigation, systemImage: "map") { navigate(pick) }
-                Button(L10n.Weekly.report) { reporting = pick }.buttonStyle(.borderedProminent)
+            HStack(spacing: 10) {
+                Button(L10n.startNavigation) { navigate(pick) }
+                    .buttonStyle(PrimaryButtonStyle(height: 42, fill: Theme.ink, foreground: Theme.inverse)).frame(width: 220)
+                Button(L10n.Weekly.report) { reporting = pick }
+                    .buttonStyle(PrimaryButtonStyle(height: 42)).frame(width: 120)
             }
         case .skipped:
-            Text(L10n.Weekly.skippedNote).foregroundStyle(.secondary)
+            Text(L10n.Weekly.skippedNote).font(.system(size: 13)).foregroundStyle(Theme.subtle)
         case .completed:
-            Text(L10n.Weekly.doneNote).foregroundStyle(.secondary)
+            Callout(text: L10n.Weekly.doneNote, tone: .ok)
         }
     }
 
     @ViewBuilder private var history: some View {
         let past = store.data.weeklyPicks.reversed().filter { $0.state == .completed || $0.state == .skipped }
         if !past.isEmpty {
-            GroupBox(L10n.Weekly.history) {
-                ForEach(Array(past.prefix(20))) { p in
-                    HStack {
-                        Text(p.weekKey).monospacedDigit()
-                        Text(L10n.Weekly.state(p.state)).foregroundStyle(.secondary)
-                        Text(p.memberNames.prefix(3).joined(separator: "、")).lineLimit(1)
-                        Spacer()
-                        if let r = p.rating { Text(String(repeating: "★", count: r)).foregroundStyle(.orange) }
+            SectionCard(title: L10n.Weekly.history, icon: "clock.arrow.circlepath") {
+                VStack(spacing: 0) {
+                    ForEach(Array(past.prefix(20))) { p in
+                        HStack(spacing: 12) {
+                            Text(p.weekKey).monospacedDigit().foregroundStyle(Theme.ink)
+                            Text(L10n.Weekly.state(p.state)).foregroundStyle(Theme.subtle)
+                            Text(p.memberNames.prefix(3).joined(separator: "、")).foregroundStyle(Theme.body).lineLimit(1)
+                            Spacer()
+                            if let r = p.rating { Text(String(repeating: "★", count: r)).foregroundStyle(Theme.star) }
+                        }
+                        .font(.system(size: 13))
+                        .padding(.vertical, 8)
+                        Divider().overlay(Theme.border)
                     }
-                    .font(.callout)
                 }
             }
         }
-    }
-
-    private func callout(_ text: String) -> some View {
-        Text(text).padding(10).frame(maxWidth: .infinity, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: 8).fill(.secondary.opacity(0.1)))
     }
 
     // MARK: 動作
@@ -242,8 +253,8 @@ struct ReportSheet: View {
             TextField(L10n.Weekly.note, text: $note, axis: .vertical).lineLimit(3...6)
             HStack {
                 Spacer()
-                Button(L10n.cancel, action: done)
-                Button(L10n.Weekly.finishReport, action: finish).buttonStyle(.borderedProminent)
+                Button(L10n.cancel, action: done).buttonStyle(SecondaryButtonStyle(height: 36))
+                Button(L10n.Weekly.finishReport, action: finish).buttonStyle(PrimaryButtonStyle(height: 36)).frame(width: 120)
             }
         }
         .padding()

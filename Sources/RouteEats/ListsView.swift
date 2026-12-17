@@ -17,35 +17,34 @@ struct ListsView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
-                Text(L10n.Lists.title).font(.largeTitle.bold())
-                Text(L10n.Lists.importHint).foregroundStyle(.secondary)
-                Button(L10n.Lists.importCSV, systemImage: "square.and.arrow.down", action: pickFiles)
-                    .buttonStyle(.borderedProminent)
+            VStack(alignment: .leading, spacing: 18) {
+                PageHeader(title: L10n.Lists.title, subtitle: L10n.Lists.avoidHint + L10n.Lists.bothKindsNote)
                 if !log.isEmpty {
-                    VStack(alignment: .leading, spacing: 2) {
-                        ForEach(log, id: \.self) { Text($0).font(.callout) }
+                    VStack(spacing: 6) {
+                        ForEach(log, id: \.self) { Callout(text: $0, tone: .ok) }
                     }
-                    .padding(10)
-                    .background(RoundedRectangle(cornerRadius: 8).fill(.green.opacity(0.1)))
                 }
-
-                GroupBox {
+                SectionCard(title: L10n.Lists.myLists, icon: "map") {
                     if store.data.lists.isEmpty {
-                        Text(L10n.Lists.empty).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading)
+                        Text(L10n.Lists.empty).font(.system(size: 13)).foregroundStyle(Theme.subtle)
                     } else {
                         VStack(spacing: 8) {
                             ForEach(store.data.lists) { listRow($0) }
                         }
                     }
                 }
-                Text(L10n.Lists.avoidHint + L10n.Lists.bothKindsNote).font(.callout).foregroundStyle(.secondary)
-
-                sharedSection
+                HStack(alignment: .top, spacing: 18) {
+                    SectionCard(title: L10n.Lists.takeoutTitle, icon: "square.and.arrow.down", subtitle: L10n.Lists.importHint) {
+                        Button(L10n.Lists.importCSV, action: pickFiles)
+                            .buttonStyle(PrimaryButtonStyle(height: 42))
+                    }
+                    sharedSection
+                }
                 resolveSection
             }
-            .padding(24)
-            .frame(maxWidth: 820, alignment: .leading)
+            .padding(.horizontal, 28).padding(.vertical, 16)
+            .frame(maxWidth: 980, alignment: .leading)
+            .frame(maxWidth: .infinity)
         }
         .confirmationDialog(deleting.map { L10n.Lists.deleteConfirm($0.name) } ?? "", isPresented: Binding(
             get: { deleting != nil }, set: { if !$0 { deleting = nil } })) {
@@ -58,55 +57,58 @@ struct ListsView: View {
 
     private func listRow(_ list: PlaceList) -> some View {
         let members = store.data.places.filter { $0.listIDs.contains(list.id) }
-        return HStack {
-            Image(systemName: list.kind == .avoid ? "exclamationmark.triangle.fill" : "map.fill")
-                .foregroundStyle(list.kind == .avoid ? .purple : .blue)
-                .frame(width: 20)
-            TextField("", text: Binding(get: { list.name }, set: { store.rename(list.id, to: $0) }))
-                .textFieldStyle(.plain).font(.headline).frame(maxWidth: 240)
-            VStack(alignment: .leading, spacing: 0) {
-                Text(L10n.Lists.count(members.count, missing: members.filter { $0.coordinate == nil }.count))
-                if list.isShared { Text(L10n.Lists.sharedBy(list.sharedOwner ?? "")) }
+        let avoid = list.kind == .avoid
+        return HStack(spacing: 12) {
+            Image(systemName: avoid ? "exclamationmark.triangle.fill" : "fork.knife")
+                .foregroundStyle(avoid ? Theme.avoid : Theme.accent)
+                .frame(width: 32, height: 32)
+                .background(RoundedRectangle(cornerRadius: 8).fill(avoid ? Theme.avoidSoft : Theme.accentSoft))
+            VStack(alignment: .leading, spacing: 2) {
+                TextField("", text: Binding(get: { list.name }, set: { store.rename(list.id, to: $0) }))
+                    .textFieldStyle(.plain).font(.system(size: 14, weight: .bold)).foregroundStyle(Theme.ink)
+                HStack(spacing: 6) {
+                    Text(L10n.Lists.count(members.count, missing: members.filter { $0.coordinate == nil }.count))
+                    if list.isShared { Text("· " + L10n.Lists.sharedBy(list.sharedOwner ?? "")) }
+                }
+                .font(.system(size: 12)).foregroundStyle(Theme.subtle)
             }
-            .font(.caption).foregroundStyle(.secondary)
-            Spacer()
+            .frame(maxWidth: .infinity, alignment: .leading)
             if list.isShared {
                 if refreshing.contains(list.id) {
                     ProgressView().controlSize(.small)
                 } else {
-                    Button(L10n.Lists.refresh, systemImage: "arrow.clockwise") { refresh(list) }
-                        .labelStyle(.iconOnly).buttonStyle(.borderless).help(L10n.Lists.refresh)
+                    Button { refresh(list) } label: { Image(systemName: "arrow.clockwise") }
+                        .buttonStyle(SecondaryButtonStyle(height: 30)).help(L10n.Lists.refresh)
                 }
             }
-            Picker(L10n.Lists.kind, selection: Binding(get: { list.kind }, set: { store.setKind($0, for: list.id) })) {
-                ForEach(PlaceList.Kind.allCases, id: \.self) { Text(L10n.listKind($0)).tag($0) }
+            HStack(spacing: 4) {
+                ForEach(PlaceList.Kind.allCases, id: \.self) { k in
+                    Button(L10n.listKind(k)) { store.setKind(k, for: list.id) }
+                        .buttonStyle(ChipButtonStyle(selected: list.kind == k))
+                }
             }
-            .pickerStyle(.segmented).fixedSize()
-            Button(L10n.delete, systemImage: "trash") { deleting = list }
-                .labelStyle(.iconOnly).buttonStyle(.borderless)
+            Button { deleting = list } label: { Image(systemName: "trash").foregroundStyle(Theme.subtle) }
+                .buttonStyle(.plain).help(L10n.delete)
         }
+        .padding(10)
+        .background(RoundedRectangle(cornerRadius: 12).fill(Theme.noteFill))
     }
 
     private var sharedSection: some View {
-        GroupBox(L10n.Lists.sharedTitle) {
-            VStack(alignment: .leading, spacing: 8) {
-                Text(L10n.Lists.sharedHint).font(.callout).foregroundStyle(.secondary)
-                HStack {
-                    TextField(L10n.Lists.sharedPlaceholder, text: $sharedLink)
-                        .textFieldStyle(.roundedBorder)
-                        .onSubmit(importShared)
-                    Picker("", selection: $sharedKind) {
-                        ForEach(PlaceList.Kind.allCases, id: \.self) { Text(L10n.listKind($0)).tag($0) }
-                    }
-                    .pickerStyle(.segmented).labelsHidden().fixedSize()
-                    .onChange(of: sharedKind) { _, k in sharedFoodOnly = k == .normal }
-                    Button(sharedBusy ? L10n.Lists.sharedImporting : L10n.Lists.sharedImport, action: importShared)
-                        .disabled(sharedBusy || sharedLink.trimmingCharacters(in: .whitespaces).isEmpty)
+        SectionCard(title: L10n.Lists.sharedTitle, icon: "link", subtitle: L10n.Lists.sharedHint) {
+            ThemedField(placeholder: L10n.Lists.sharedPlaceholder, text: $sharedLink, onSubmit: importShared)
+            HStack(spacing: 6) {
+                ForEach(PlaceList.Kind.allCases, id: \.self) { k in
+                    Button(L10n.listKind(k)) { sharedKind = k; sharedFoodOnly = k == .normal }
+                        .buttonStyle(ChipButtonStyle(selected: sharedKind == k))
                 }
-                Toggle(L10n.Lists.foodOnly, isOn: $sharedFoodOnly)
-                Text(L10n.Lists.foodOnlyHint).font(.caption).foregroundStyle(.secondary)
+                Spacer()
+                Button(sharedBusy ? L10n.Lists.sharedImporting : L10n.Lists.sharedImport, action: importShared)
+                    .buttonStyle(PrimaryButtonStyle(height: 34)).frame(width: 110)
+                    .disabled(sharedBusy || sharedLink.trimmingCharacters(in: .whitespaces).isEmpty)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
+            Toggle(L10n.Lists.foodOnly, isOn: $sharedFoodOnly).font(.system(size: 13))
+            Text(L10n.Lists.foodOnlyHint).font(.system(size: 11)).foregroundStyle(Theme.subtle)
         }
     }
 
@@ -131,24 +133,22 @@ struct ListsView: View {
 
     private var resolveSection: some View {
         let missing = store.data.places.filter { $0.coordinate == nil }
-        return GroupBox(L10n.Lists.resolveTitle) {
-            VStack(alignment: .leading, spacing: 8) {
-                Text(L10n.Lists.missing(missing.count))
-                Toggle(L10n.Lists.appleFallback, isOn: $store.data.settings.useAppleSearchFallback)
-                HStack {
-                    if resolver.isRunning {
-                        ProgressView().controlSize(.small)
-                        Text(resolver.progress).font(.callout).lineLimit(1)
-                        Spacer()
-                        Button(L10n.Lists.resolveStop) { resolver.stop() }
-                    } else {
-                        Button(L10n.Lists.resolveStart) { resolver.start(store: store, ids: missing.map(\.id)) }
-                            .disabled(missing.isEmpty)
-                    }
+        return SectionCard(title: L10n.Lists.resolveTitle, icon: "location.magnifyingglass", subtitle: L10n.Lists.missing(missing.count)) {
+            Toggle(L10n.Lists.appleFallback, isOn: $store.data.settings.useAppleSearchFallback).font(.system(size: 13))
+            HStack(spacing: 10) {
+                if resolver.isRunning {
+                    ProgressView().controlSize(.small)
+                    Text(resolver.progress).font(.system(size: 13)).foregroundStyle(Theme.body).lineLimit(1)
+                    Spacer()
+                    Button(L10n.Lists.resolveStop) { resolver.stop() }.buttonStyle(SecondaryButtonStyle(height: 34))
+                } else {
+                    Button(L10n.Lists.resolveStart) { resolver.start(store: store, ids: missing.map(\.id)) }
+                        .buttonStyle(PrimaryButtonStyle(height: 38)).frame(width: 160)
+                        .disabled(missing.isEmpty)
+                    Spacer()
                 }
-                if let r = resolver.lastResult { Text(r).font(.callout).foregroundStyle(.secondary) }
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
+            if let r = resolver.lastResult { Text(r).font(.system(size: 12)).foregroundStyle(Theme.subtle) }
         }
     }
 
