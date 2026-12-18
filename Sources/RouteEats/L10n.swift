@@ -333,7 +333,19 @@ enum L10n {
     // MARK: 歇業檢查
     enum Closure {
         static let title = "待檢查"
-        static let intro = "逐店查看 Google 地圖頁面；看到「永久歇業」就標記，之後這家店不會再出現在推薦裡。暫時歇業可以先按「下一家」。"
+        static let intro = "按「自動掃描」讓 App 在背景逐店讀 Google 地圖頁面，疑似歇業的店會列在上方等你確認；也可以點清單逐店查看。標記為已歇業的店不會再出現在推薦裡。"
+        static let scanStart = "自動掃描"
+        static let scanStop = "停止"
+        static func scanProgress(_ done: Int, _ total: Int, _ name: String) -> String { "掃描中 \(done)/\(total)：\(name)" }
+        static func scanDone(_ open: Int, _ permanent: Int, _ temporary: Int, _ failed: Int) -> String {
+            "掃描完成：營業中 \(open) 家、疑似永久停業 \(permanent) 家、暫時停業 \(temporary) 家、讀取失敗 \(failed) 家。"
+        }
+        static let suspectsTitle = "疑似歇業，請確認"
+        static let suspectsHint = "勾選的店會標成已歇業；點店名可在右邊看 Google 頁面。"
+        static let permanentTag = "永久停業"
+        static let temporaryTag = "暫時停業"
+        static func applyPicked(_ n: Int) -> String { "標記勾選的 \(n) 家" }
+        static func applied(_ n: Int) -> String { "已標記 \(n) 家為已歇業。" }
         static let markClosed = "標記已歇業"
         static let next = "下一家"
         static func progress(_ checked: Int, _ total: Int, _ marked: Int) -> String {

@@ -205,3 +205,17 @@ struct WeeklyTests {
         #expect(try JSONDecoder().decode(AppData.self, from: encoded) == data)
     }
 }
+
+struct ClosureDetectorTests {
+    @Test func detectsPermanentAndTemporary() {
+        #expect(ClosureDetector.classify("阿明麵店\n4.3 (120)\n永久停業\n麵店") == .permanent)
+        #expect(ClosureDetector.classify("Ming Noodles\nPermanently closed") == .permanent)
+        #expect(ClosureDetector.classify("阿明麵店\n暫時停業") == .temporary)
+        #expect(ClosureDetector.classify("阿明麵店\n營業中 · 21:00 打烊") == .open)
+    }
+
+    @Test func ignoresMarkersFarDownThePage() {
+        let page = "阿明麵店\n營業中\n" + String(repeating: "評論 ", count: 600) + "附近：小李餐館 永久停業"
+        #expect(ClosureDetector.classify(page) == .open)
+    }
+}

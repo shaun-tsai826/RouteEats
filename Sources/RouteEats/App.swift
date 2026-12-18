@@ -8,6 +8,7 @@ struct RouteEatsApp: App {
     @StateObject private var store = AppStore()
     @StateObject private var location = LocationService()
     @StateObject private var resolver = CoordinateResolver()
+    @StateObject private var closureScanner = ClosureScanner()
     @StateObject private var namer = AreaNamer()
 
     var body: some Scene {
@@ -16,6 +17,7 @@ struct RouteEatsApp: App {
                 .environmentObject(store)
                 .environmentObject(location)
                 .environmentObject(resolver)
+                .environmentObject(closureScanner)
                 .environmentObject(namer)
                 .frame(minWidth: 1000, minHeight: 640)
         }
