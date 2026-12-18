@@ -214,8 +214,14 @@ struct ClosureDetectorTests {
         #expect(ClosureDetector.classify("阿明麵店\n營業中 · 21:00 打烊") == .open)
     }
 
+    @Test func ignoresStoreAnnouncements() {
+        let page = "Bonica 甜點\n4.7 (781)\n8月19號（星期三）因故暫停營業一天。本店固定一/二店休，之前因為設備維修偶爾星期三不營業。"
+        #expect(ClosureDetector.classify(page) == .open)
+        #expect(ClosureDetector.classify("勵志書局\n4.4 (128)\n玩具博物館\n暫時關閉") == .temporary)
+    }
+
     @Test func ignoresMarkersFarDownThePage() {
-        let page = "阿明麵店\n營業中\n" + String(repeating: "評論 ", count: 600) + "附近：小李餐館 永久停業"
+        let page = "阿明麵店\n營業中\n" + String(repeating: "評論 ", count: 600) + "附近\n永久停業"
         #expect(ClosureDetector.classify(page) == .open)
     }
 }
